@@ -117,7 +117,7 @@ function bonita(iso) {
 function cargar() {
   var cal = JSON.parse($('datos').textContent);
   datos = { hoy: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }), deptos: cal.deptos, crono: {} };
-  $('fecha').textContent = 'Datos de Airbnb leídos el ' + new Date(cal.leido).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }) + ' (hora de Lima). Se actualizan cada hora.';
+  $('fecha').textContent = 'Datos de Airbnb leídos el ' + new Date(cal.leido).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }) + ' (hora de Lima). Se actualizan aproximadamente cada 15 minutos.';
   $('aviso').hidden = true; $('portal').hidden = false;
   pintar();
 }

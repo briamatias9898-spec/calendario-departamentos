@@ -1,6 +1,6 @@
 # Calendario de departamentos
 
-Página web que muestra la ocupación de los departamentos leyendo sus calendarios de Airbnb (se actualiza cada hora).
+Página web que muestra la ocupación de los departamentos leyendo sus calendarios de Airbnb (se actualiza aproximadamente cada 15 minutos).
 
 ## Configuración (una sola vez)
 1. **Settings > General > Danger Zone > Change visibility**: público (necesario para GitHub Pages gratis).
