@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Mis departamentos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --fondo:#f6f5f2; --tarjeta:#fff; --texto:#1f2328; --suave:#6b7079; --linea:#e3e1dc; --acento:#0f766e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.4 system-ui,sans-serif; background:var(--fondo); color:var(--texto); }
+  main { max-width:1000px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:0; }
+  h2 { font-size:16px; margin:24px 0 8px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  button, input, select { font:inherit; padding:8px 10px; border:1px solid var(--linea); border-radius:8px; background:#fff; color:inherit; }
+  button { cursor:pointer; }
+  button.principal { background:var(--acento); border-color:var(--acento); color:#fff; }
+  .tarjetas { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:14px; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--linea); border-left:5px solid var(--c); border-radius:10px; padding:12px; }
+  .tarjeta b { display:block; }
+  .suave { color:var(--suave); font-size:13px; }
+  .error { color:#b42318; }
+  #meses { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; margin-top:10px; }
+  .mes { background:var(--tarjeta); border:1px solid var(--linea); border-top:5px solid var(--c); border-radius:10px; padding:10px; min-width:0; }
+  .mes h3 { margin:0; font-size:15px; }
+  .mes .titulo::first-letter { text-transform:uppercase; }
+  .mes .titulo { margin-bottom:6px; }
+  .dias { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
+  .dias .sem { font-size:11px; color:var(--suave); }
+  .dia { border:1px solid var(--linea); border-radius:6px; min-height:42px; font-size:13px; padding-top:3px; }
+  .dia small { display:block; font-size:10px; font-weight:700; line-height:1.1; }
+  .dia.ocupado { background:var(--c); border-color:var(--c); color:#fff; }
+  .dia.bloqueo, .l-bloqueo { background:repeating-linear-gradient(45deg,#cfccc5 0 4px,#eeece8 4px 8px); }
+  .dia.pasado { opacity:.45; }
+  .dia.hoy { outline:3px solid var(--texto); outline-offset:-1px; font-weight:700; }
+  .leyenda { display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .leyenda i { display:inline-block; width:12px; height:12px; margin-right:4px; border:1px solid var(--linea); vertical-align:-1px; }
+  .leyenda .l-ocupado { background:#6b7079; }
+  .nav { display:flex; gap:6px; margin-bottom:8px; }
+  .tarea { background:var(--tarjeta); border:1px solid var(--linea); border-left:5px solid var(--c); border-radius:10px; padding:12px; margin-bottom:8px; }
+  .tarea.lista { opacity:.6; }
+  .campos { display:grid; grid-template-columns:2fr 1fr 1fr; gap:6px; margin-top:8px; }
+  .campos .ancho { grid-column:1 / -1; }
+  .campos > * { min-width:0; }
+  @media (max-width:520px) { .campos { grid-template-columns:1fr 1fr; } .campos input:first-child { grid-column:1 / -1; } }
+  .pie { display:flex; gap:10px; align-items:center; margin-top:8px; }
+  a { color:var(--acento); }
+  button.editar { border:0; background:none; padding:4px 0; color:var(--acento); font-size:13px; }
+  .tarjeta form { flex-wrap:wrap; }
+  .tarjeta form input { flex:1 1 100%; min-width:0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="aviso" class="suave" style="padding:16px">Cargando…</div>
+
+<main id="portal" hidden>
+  <header>
+    <h1>Mis departamentos</h1>
+      </header>
+  <div class="tarjetas" id="tarjetas"></div>
+
+  <div id="fecha" class="suave" style="margin-top:8px"></div>
+
+  <h2>Calendario</h2>
+  <div class="nav">
+    <button id="antes">← Mes anterior</button><button id="hoyBtn">Hoy</button><button id="despues">Mes siguiente →</button>
+  </div>
+  <div class="leyenda suave"><span><i class="l-ocupado"></i>Reservado</span><span><i class="l-bloqueo"></i>Bloqueado</span><span><i></i>Libre</span><span><b>Entra</b> / <b>Sale</b> = llegada / salida</span></div>
+  <div id="meses"></div>
+
+  <h2>Salidas y limpieza (próximos 30 días)</h2>
+  <div id="tareas"></div>
+</main>
+
+<script type="application/json" id="datos">__DATOS__</script>
+<script>
+var COLORES = ['#e0565b', '#3b82c4', '#d99a1e', '#7c5cbf'];
+var datos = null, desplazamiento = 0;
+var $ = function (id) { return document.getElementById(id); };
+
+function crear(tag, texto, clase) {
+  var el = document.createElement(tag);
+  if (texto) el.textContent = texto;
+  if (clase) el.className = clase;
+  return el;
+}
+function sumar(iso, n) {
+  var d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function bonita(iso) {
+  return new Date(iso + 'T12:00:00Z').toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+function cargar() {
+  var cal = JSON.parse($('datos').textContent);
+  datos = { hoy: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }), deptos: cal.deptos, crono: {} };
+  $('fecha').textContent = 'Datos de Airbnb leídos el ' + new Date(cal.leido).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }) + ' (hora de Lima). Se actualizan cada hora.';
+  $('aviso').hidden = true; $('portal').hidden = false;
+  pintar();
+}
+
+function pintar() { pintarTarjetas(); pintarMeses(); pintarTareas(); }
+
+function pintarTarjetas() {
+  var caja = $('tarjetas'); caja.textContent = '';
+  datos.deptos.forEach(function (d, i) {
+    var t = crear('div', '', 'tarjeta'); t.style.setProperty('--c', COLORES[i % 4]);
+    t.appendChild(crear('b', d.nombre));
+    if (d.error) { t.appendChild(crear('div', d.error, 'error')); caja.appendChild(t); return; }
+    var res = d.reservas.filter(function (r) { return r.tipo === 'reserva'; });
+    var actual = d.reservas.filter(function (r) { return r.entrada <= datos.hoy && datos.hoy < r.salida; })[0];
+    var sale = res.filter(function (r) { return r.salida === datos.hoy; })[0];
+    var proxima = res.filter(function (r) { return r.entrada > datos.hoy; })[0];
+    t.appendChild(crear('div', actual ? (actual.tipo === 'reserva' ? 'Ocupado hasta ' + bonita(actual.salida) : 'Bloqueado') : 'Libre hoy'));
+    if (sale) t.appendChild(crear('div', 'Hoy hay salida'));
+    t.appendChild(crear('div', proxima ? 'Próxima llegada: ' + bonita(proxima.entrada) : 'Sin próximas llegadas', 'suave'));
+    caja.appendChild(t);
+  });
+}
+
+function pintarMeses() {
+  var caja = $('meses'); caja.textContent = '';
+  var base = new Date(datos.hoy.slice(0, 7) + '-01T12:00:00Z');
+  base.setUTCMonth(base.getUTCMonth() + desplazamiento);
+  var primero = base.toISOString().slice(0, 10), mes = primero.slice(0, 7);
+  var hueco = (base.getUTCDay() + 6) % 7;
+  var titulo = base.toLocaleDateString('es', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  datos.deptos.forEach(function (d, i) {
+    var t = crear('div', '', 'mes'); t.style.setProperty('--c', COLORES[i % 4]);
+    t.appendChild(crear('h3', d.nombre));
+    t.appendChild(crear('div', titulo, 'titulo suave'));
+    caja.appendChild(t);
+    if (d.error) { t.appendChild(crear('div', d.error + '. Revísalo en Airbnb.', 'error')); return; }
+    var g = crear('div', '', 'dias');
+    ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].forEach(function (s) { g.appendChild(crear('div', s, 'sem')); });
+    for (var v = 0; v < hueco; v++) g.appendChild(crear('div'));
+    var reales = d.reservas.filter(function (r) { return r.tipo === 'reserva'; });
+    for (var dia = primero; dia.slice(0, 7) === mes; dia = sumar(dia, 1)) {
+      var r = d.reservas.filter(function (x) { return x.entrada <= dia && dia < x.salida; })[0];
+      var entra = reales.some(function (x) { return x.entrada === dia; });
+      var sale = reales.some(function (x) { return x.salida === dia; });
+      var clase = 'dia' + (r ? (r.tipo === 'reserva' ? ' ocupado' : ' bloqueo') : '') + (dia === datos.hoy ? ' hoy' : '') + (dia < datos.hoy ? ' pasado' : '');
+      var c = crear('div', String(+dia.slice(8)), clase);
+      if (sale) c.appendChild(crear('small', 'Sale'));
+      if (entra) c.appendChild(crear('small', 'Entra'));
+      c.title = bonita(dia) + (r ? (r.tipo === 'reserva' ? ': reservado' : ': bloqueado') : ': libre');
+      g.appendChild(c);
+    }
+    t.appendChild(g);
+  });
+}
+
+function pintarTareas() {
+  var caja = $('tareas'); caja.textContent = '';
+  var lista = [], limite = sumar(datos.hoy, 30);
+  datos.deptos.forEach(function (d, i) {
+    d.reservas.forEach(function (r) {
+      if (r.tipo === 'reserva' && r.salida >= datos.hoy && r.salida <= limite) lista.push({ d: d, i: i, r: r });
+    });
+  });
+  datos.deptos.forEach(function (d) {
+    if (d.error) caja.appendChild(crear('p', d.nombre + ': faltan sus limpiezas en esta lista (' + d.error.toLowerCase() + ').', 'error'));
+  });
+  lista.sort(function (a, b) { return a.r.salida < b.r.salida ? -1 : 1; });
+  if (!lista.length) caja.appendChild(crear('p', 'No hay salidas en los próximos 30 días.', 'suave'));
+  lista.forEach(function (x) { caja.appendChild(tarjetaTarea(x)); });
+}
+
+function tarjetaTarea(x) {
+  var llave = x.d.id + '|' + x.r.salida;
+  var g = datos.crono[llave] || {};
+  var t = crear('div', '', 'tarea' + (g.estado === 'Lista' ? ' lista' : ''));
+  t.style.setProperty('--c', COLORES[x.i % 4]);
+  t.appendChild(crear('b', bonita(x.r.salida) + ' · ' + x.d.nombre));
+  var llega = x.d.reservas.some(function (r) { return r.tipo === 'reserva' && r.entrada === x.r.salida; });
+  var info = crear('div', llega ? '⚠ Llega otro huésped el mismo día' : 'Salida de huésped', 'suave');
+  if (x.r.telefono) info.textContent += ' · Tel. termina en ' + x.r.telefono;
+  if (x.r.enlace) {
+    var a = crear('a', 'Ver en Airbnb'); a.href = /^https:\/\/www\.airbnb\./.test(x.r.enlace) ? x.r.enlace : '#'; a.target = '_blank'; a.rel = 'noopener';
+    info.appendChild(document.createTextNode(' · ')); info.appendChild(a);
+  }
+  t.appendChild(info);
+
+  return t;
+}
+
+$('antes').onclick = function () { desplazamiento -= 1; pintarMeses(); };
+$('despues').onclick = function () { desplazamiento += 1; pintarMeses(); };
+$('hoyBtn').onclick = function () { desplazamiento = 0; pintarMeses(); };
+
+cargar();
+</script>
+</body>
+</html>
