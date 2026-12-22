@@ -1,6 +1,6 @@
 """Lee los calendarios de Airbnb y crea sitio/index.html.
 CALENDARIOS: una línea por departamento, con el formato  Nombre | link.ics"""
-import datetime, json, os, re, shutil, sys, urllib.request
+import datetime, json, os, re, sys, urllib.request
 
 def fecha(v):
     return f"{v[:4]}-{v[4:6]}-{v[6:8]}"
@@ -46,8 +46,6 @@ def main():
         html = f.read().replace("__DATOS__", json.dumps(datos, ensure_ascii=False).replace("<", "\\u003c"))
     with open("sitio/index.html", "w", encoding="utf-8") as f:
         f.write(html)
-    for archivo in ("externas.js", "externas.json"):
-        shutil.copy(archivo, "sitio")
     print(f"{leidos} de {len(deptos)} calendarios leídos")
 
 main()

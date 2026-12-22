@@ -46,11 +46,6 @@
   @media (max-width:520px) { .campos { grid-template-columns:1fr 1fr; } .campos input:first-child { grid-column:1 / -1; } }
   .pie { display:flex; gap:10px; align-items:center; margin-top:8px; }
   a { color:var(--acento); }
-  #boton-ext { margin-top:12px; }
-  #form-ext { --c:var(--acento); display:grid; gap:10px; margin-top:8px; max-width:420px; }
-  #form-ext label { display:grid; gap:4px; min-width:0; }
-  #form-ext input, #form-ext select { width:100%; min-width:0; }
-  .fila-ext { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
   button.editar { border:0; background:none; padding:4px 0; color:var(--acento); font-size:13px; }
   .tarjeta form { flex-wrap:wrap; }
   .tarjeta form input { flex:1 1 100%; min-width:0; }
@@ -68,25 +63,11 @@
 
   <div id="fecha" class="suave" style="margin-top:8px"></div>
 
-  <button id="boton-ext" class="principal" type="button">+ Reserva externa</button>
-  <form id="form-ext" class="tarea" hidden>
-    <label>¿En qué departamento se quedará?<select id="ext-depto" required><option value="">Elige un departamento</option></select></label>
-    <label>Check in (fecha de ingreso)<input id="ext-entrada" type="date" required></label>
-    <label>Check out (fecha de salida)<input id="ext-salida" type="date" required></label>
-    <label id="campo-llave">Llave para guardar (solo la primera vez)<input id="llave" type="password" autocomplete="off"></label>
-    <div class="suave">Esto no bloquea las fechas en Airbnb: bloquéalas también allá para evitar una doble reserva.</div>
-    <button id="ext-guardar" class="principal">Guardar reserva</button>
-    <div id="msg-ext" role="status"></div>
-  </form>
-  <div id="aviso-ext" class="error"></div>
-  <h2 id="titulo-ext" hidden>Reservas externas</h2>
-  <div id="lista-ext"></div>
-
   <h2>Calendario</h2>
   <div class="nav">
     <button id="antes">← Mes anterior</button><button id="hoyBtn">Hoy</button><button id="despues">Mes siguiente →</button>
   </div>
-  <div class="leyenda suave"><span><i class="l-ocupado"></i>Reservado</span><span><i class="l-bloqueo"></i>Bloqueado</span><span><i></i>Libre</span><span><b>Entra</b> / <b>Sale</b> = llegada / salida</span><span><b>Ext.</b> = reserva externa</span></div>
+  <div class="leyenda suave"><span><i class="l-ocupado"></i>Reservado</span><span><i class="l-bloqueo"></i>Bloqueado</span><span><i></i>Libre</span><span><b>Entra</b> / <b>Sale</b> = llegada / salida</span></div>
   <div id="meses"></div>
 
   <h2>Salidas y limpieza (próximos 30 días)</h2>
@@ -166,7 +147,6 @@ function pintarMeses() {
       var c = crear('div', String(+dia.slice(8)), clase);
       if (sale) c.appendChild(crear('small', 'Sale'));
       if (entra) c.appendChild(crear('small', 'Entra'));
-      if (r && r.externa) c.appendChild(crear('small', 'Ext.'));
       c.title = bonita(dia) + (r ? (r.tipo === 'reserva' ? ': reservado' : ': bloqueado') : ': libre');
       g.appendChild(c);
     }
@@ -214,6 +194,5 @@ $('hoyBtn').onclick = function () { desplazamiento = 0; pintarMeses(); };
 
 cargar();
 </script>
-<script src="externas.js"></script>
 </body>
 </html>
